@@ -1,0 +1,50 @@
+secrets:
+  db_user:
+    file: ./secrets/db_user.txt
+  db_password:
+    file: ./secrets/db_password.txt
+
+services:
+
+  db:
+    image: postgres:17-alpine
+    container_name: fate-go-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: /run/secrets/db_user
+      POSTGRES_PASSWORD: /run/secrets/db_password
+      POSTGRES_DB: fate_go_db
+    secrets:
+      - db_user
+      - db_password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fate-go-backend
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/fate_go_db
+      SPRING_DATASOURCE_USERNAME: /run/secrets/db_user
+      SPRING_DATASOURCE_PASSWORD: /run/secrets/db_password
+    secrets:
+      - db_user
+      - db_password
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: fate-go-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
